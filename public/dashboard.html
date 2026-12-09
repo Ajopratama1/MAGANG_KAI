@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Lisensi - KAI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root { --kai-blue: #2D328F; --kai-orange: #F58220; --bg-light: #F4F6F9; }
+        body { background-color: var(--bg-light); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .navbar-kai { background-color: var(--kai-blue); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .navbar-brand { color: white !important; font-weight: 600; letter-spacing: 1px; }
+        .card-dashboard { border: none; border-top: 4px solid var(--kai-blue); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .btn-kai-primary { background-color: var(--kai-blue); color: white; border: none; }
+        .btn-kai-primary:hover { background-color: #1a1e5e; color: white; }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-kai py-3">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand" href="#"><i class="bi bi-train-front"></i> SISTEM INFORMASI KAI</a>
+            <div class="d-flex">
+                <a href="index.html" class="btn btn-sm btn-outline-light"><i class="bi bi-plus-circle"></i> Input Form Baru</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container my-5">
+        <div class="card card-dashboard p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+                <h4 class="fw-bold mb-0" style="color: var(--kai-blue);">Daftar Formulir Lisensi</h4>
+            </div>
+            <!-- Alert Lisensi Mendekati Expired -->
+<div class="alert alert-warning mb-4 shadow-sm" id="areaAlert" style="display: none;">
+    <h6 class="fw-bold text-danger"><i class="bi bi-exclamation-triangle-fill"></i> Peringatan: Lisensi Mendekati Kadaluarsa (<= 3 Bulan)</h6>
+    <table class="table table-sm table-warning mb-0 mt-2" id="tabelAlert">
+        <thead>
+            <tr>
+                <th>Software</th>
+                <th>No Lisensi</th>
+                <th>Area</th>
+                <th>Tgl Expired</th>
+                <th width="15%">Aksi</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered align-middle" id="tabelDashboard">
+                    <thead class="table-light text-center">
+                        <tr>
+                            <th width="5%">No</th>
+                            <th width="25%">No. Referensi</th>
+                            <th width="20%">Tanggal</th>
+                            <th width="30%">Business Area</th>
+                            <th width="20%">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Data dari database akan masuk ke sini melalui jQuery -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        // --- SISTEM KEAMANAN ---
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = 'login.html'; // Tendang jika belum login
+        }
+
+        // Konfigurasi agar setiap kali jQuery melakukan AJAX, token selalu disertakan
+        $.ajaxSetup({
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        // Fitur Logout
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = 'login.html';
+        }
+
+        $(document).ready(function() {
+            // 1. Ambil data Dashboard Utama
+            function loadDashboard() {
+                $.ajax({
+                    url: 'http://localhost:3000/api/formulir',
+                    type: 'GET',
+                    success: function(data) {
+                        let rows = '';
+                        if(data.length === 0) {
+                            rows = '<tr><td colspan="5" class="text-center text-muted">Belum ada data formulir.</td></tr>';
+                        } else {
+                            // KODE YANG BENAR ADA DI SINI
+                            $.each(data, function(index, formulir) {
+                                let tgl = new Date(formulir.tanggal).toLocaleDateString('id-ID');
+                                rows += `<tr class="text-center align-middle">
+                                    <td>${index + 1}</td>
+                                    <td><span class="fw-bold">${formulir.no_ref}</span></td>
+                                    <td>${tgl}</td>
+                                    <td>${formulir.business_area}</td>
+                                    <td>
+                                        <!-- Grup Tombol Aksi (Cetak, Edit, Hapus) -->
+                                        <div class="btn-group shadow-sm" role="group">
+                                            <a href="detail.html?id=${formulir.id}" class="btn btn-sm btn-info text-white" title="Cetak PDF">
+                                                <i class="bi bi-printer"></i> Cetak
+                                            </a>
+                                            <a href="edit.html?id=${formulir.id}" class="btn btn-sm btn-warning text-dark" title="Edit Dokumen">
+                                                <i class="bi bi-pencil-square"></i> Edit
+                                            </a>
+                                            <button type="button" class="btn btn-sm btn-danger text-white btn-hapus" data-id="${formulir.id}" title="Hapus Dokumen">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>`;
+                            });
+                        }
+                        $('#tabelDashboard tbody').html(rows);
+                    }
+                });
+            }
+
+            // 2. Ambil data Warning Expired
+            function loadAlerts() {
+                $.get('http://localhost:3000/api/alerts', function(data) {
+                    if(data.length > 0) {
+                        $('#areaAlert').show();
+                        let rows = '';
+                        $.each(data, function(i, item) {
+                            let tglExp = new Date(item.tanggal_expired).toLocaleDateString('id-ID');
+                            rows += `<tr>
+                                <td>${item.nama_perangkat_lunak}</td>
+                                <td>${item.nomor_lisensi}</td>
+                                <td>${item.business_area}</td>
+                                <td class="fw-bold text-danger">${tglExp}</td>
+                            </tr>`;
+                        });
+                        $('#tabelAlert tbody').html(rows);
+                    }
+                });
+            }
+
+            // 3. Fitur Hapus (Delete)
+            $(document).on('click', '.btn-hapus', function() {
+                const idFormulir = $(this).data('id');
+                if(confirm('Apakah Anda yakin ingin menghapus formulir ini beserta seluruh detail lisensinya?')) {
+                    $.ajax({
+                        url: `http://localhost:3000/api/formulir/${idFormulir}`,
+                        type: 'DELETE',
+                        success: function(response) {
+                            alert(response.message);
+                            loadDashboard(); // Refresh tabel setelah dihapus
+                            loadAlerts();
+                        },
+                        error: function() {
+                            alert("Gagal menghapus data.");
+                        }
+                    });
+                }
+            });
+
+            // Jalankan fungsi saat halaman dimuat
+            loadDashboard();
+            loadAlerts();
+        });
+    </script>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Sistem Informasi KAI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .login-card { border-top: 5px solid #2D328F; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 400px; padding: 30px; background: white; }
+        .kai-logo { font-size: 40px; font-weight: bold; color: #2D328F; font-style: italic; letter-spacing: -2px; }
+        .terbatas-badge { border: 2px solid orange; color: orange; font-weight: bold; padding: 2px 10px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <div class="login-card text-center">
+    <img src="logo-kai.svg" alt="Logo KAI" class="d-block mx-auto mb-2" style="height: 50px; object-fit: contain;">
+    <div class="terbatas-badge mb-3 d-inline-block">TERBATAS</div>
+    <h5 class="fw-bold mb-4 text-secondary">Manajemen Lisensi IT</h5>
+        
+        <form id="formLogin">
+            <div class="mb-3 text-start">
+                <label class="form-label fw-bold">NIPP</label>
+                <input type="text" id="nipp" class="form-control" placeholder="Masukkan NIPP Anda" required>
+            </div>
+            <div class="mb-4 text-start">
+                <label class="form-label fw-bold">Kata Sandi</label>
+                <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn w-100 fw-bold text-white mb-2" style="background-color: #2D328F;" id="btnLogin">Masuk</button>
+        </form>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('#formLogin').submit(function(e) {
+                e.preventDefault();
+                $('#btnLogin').text('Memeriksa...').prop('disabled', true);
+
+                $.ajax({
+                    url: 'http://localhost:3000/api/login',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        nipp: $('#nipp').val(),
+                        password: $('#password').val()
+                    }),
+                    success: function(response) {
+                        // Simpan tiket token di browser (Local Storage)
+                        localStorage.setItem('token', response.token);
+                        window.location.href = 'dashboard.html';
+                    },
+                    error: function(xhr) {
+                        alert(xhr.responseJSON.error);
+                        $('#btnLogin').text('Masuk').prop('disabled', false);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
